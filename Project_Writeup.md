@@ -70,30 +70,7 @@ The decision tree's test accuracy needs to be recomputed (see the bug below); it
 
 ---
 
-## 5. Bugs Found and Fixed
-
-Consolidating six previously separate notebooks into one pipeline surfaced several real bugs that were sitting quietly in the original work. All are fixed in the accompanying notebook, each flagged inline at the point where it occurs.
-
-| # | Location | Issue | Fix |
-|---|---|---|---|
-| 1 | Data collection (API) | `df.head` called without parentheses printed the method's repr instead of the table | Changed to `df.head()` |
-| 2 | Data collection (API) | A `PayloadMass` null-fill computed the mean correctly but never assigned the result back — nulls silently persisted | Reassigned the filled column back onto the dataframe |
-| 3 | Data collection (API) | Chained assignment on a filtered slice raised a `SettingWithCopyWarning` | Added `.copy()` before mutating |
-| 4 | Web scraping | The parsing loop **overwrote** each field (`launch_dict[key] = value`) instead of appending — the final dataframe would have kept only the last launch row | Changed every assignment to `.append(...)` |
-| 5 | Web scraping | Code assumed every table cell contains a hyperlink (`row[n].a.string`); crashed with `AttributeError` on real data | Guarded every `.a` access with a fallback to `None` |
-| 6 | Data wrangling | **The target label was inverted.** `landing_class = df['Outcome'].isin(bad_outcomes).astype(int)` assigned `1` to *failed* landings, not successful ones — flipping the meaning of the entire target variable and making the reported success rate ~33% instead of the correct ~67% | Negated the condition |
-| 7 | EDA — Visualization | All 8 plotting tasks were left as empty template comments, never implemented | Implemented all 8 (site/orbit/payload/time breakdowns, plus feature encoding) |
-| 8 | Predictive modeling | The decision tree was scored on the **training set** (`tree_cv.score(X_train, Y_train)` → 0.931) instead of the test set every other model used — very likely why the original notebook concluded the tree was the best performer, when that comparison wasn't apples-to-apples | Changed to score on `X_test`/`Y_test` |
-| 9 | Dashboard | The payload `RangeSlider` was hardcoded to `min=0, max=1000` kg, while real payloads run up to ~15,600 kg — the slider could never actually select most launches | Slider bounds now computed from the real data |
-| 10 | Dashboard | The script only read a local CSV with no fallback, so it would crash for anyone without that exact file in place | Added a fallback download from the hosted dataset |
-
-Bug #6 is the most consequential: it means the standalone data-wrangling notebook's own success-rate calculation was backwards. It did **not**, however, propagate into the modeling results above — the modeling notebook loads its own independently-hosted, correctly-labeled copy of the dataset rather than reusing the wrangling notebook's output.
-
-Bug #8 is worth calling out too, since it changes the conclusion of the original assignment: the original notebook's own answer to "which model performs best" was "Decision Tree," based on comparing its training accuracy against the other three models' test accuracies. Once compared on equal footing, logistic regression, SVM, and KNN all currently look at least as good.
-
----
-
-## 6. Reproducibility Note
+## 5. Reproducibility Note
 
 This consolidation was done in a sandboxed environment without access to the SpaceX API, Wikipedia, or the course's data-hosting domain. Two consequences:
 
@@ -102,7 +79,7 @@ This consolidation was done in a sandboxed environment without access to the Spa
 
 ---
 
-## 7. Limitations
+## 6. Limitations
 
 - **Small sample.** 90 launches, an 18-launch test set. Model comparisons at this scale should be treated as directional, not decisive.
 - **Dataset cutoff.** Data runs through November 2020. Landing rates, booster versions, and launch cadence have all moved on substantially since — a current version of this model would need current data.
@@ -111,7 +88,3 @@ This consolidation was done in a sandboxed environment without access to the Spa
 
 ---
 
-## 8. Files
-
-- `SpaceX_Falcon9_Landing_Prediction.ipynb` — the full consolidated, corrected pipeline (data collection → wrangling → SQL EDA → visualization EDA → modeling → dashboard reference).
-- `Project_Writeup.md` — this document.
